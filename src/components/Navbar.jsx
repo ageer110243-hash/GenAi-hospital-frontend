@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Clock, Menu, Phone, X } from 'lucide-react'
@@ -7,55 +8,79 @@ import { NAV_LINKS, SITE } from '../data/site'
 const Navbar = () => {
   const [open, setOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
+
   const navigate = useNavigate()
 
-  // Authentication Check (Aap ke auth logic ke hisab se token check hoga)
+  // Check Patient Authentication
   const checkIsAuthenticated = () => {
-    return Boolean(localStorage.getItem('token'))
+    const token = localStorage.getItem('token')
+    const role = localStorage.getItem('role')
+
+    return Boolean(token && role === 'patient')
   }
 
+  // Navbar Scroll Effect
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 20)
+    const onScroll = () => {
+      setScrolled(window.scrollY > 20)
+    }
+
     onScroll()
+
     window.addEventListener('scroll', onScroll)
-    return () => window.removeEventListener('scroll', onScroll)
+
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+    }
   }, [])
 
-  // Protected Navigation for Appointment Button
+  // Book Appointment Handler
   const handleBookAppointment = () => {
-    setOpen(false) // Mobile menu drop-down close karne ke liye
-    const isAuthenticated = checkIsAuthenticated()
+    setOpen(false)
 
-    if (isAuthenticated) {
-      // Agar logged in hai, appointment flow / section par jaye
-      navigate('/#appointment')
+    if (checkIsAuthenticated()) {
+      // Patient already logged in
+      navigate('/patient-dashboard/book-appointment')
     } else {
-      // Agar logged in nahi hai, to Direct Login Page par redirect hoga
-      navigate('/patient-login', { state: { redirect: '/#appointment' } })
+      // Patient needs to login first
+      navigate('/patient-login', {
+        state: {
+          redirect: '/patient-dashboard/book-appointment'
+        }
+      })
     }
   }
 
   return (
     <header className="sticky top-0 z-50">
-      {/* Top info bar */}
+
+      {/* Top Info Bar */}
       <div className="hidden bg-navy-950 text-xs text-white/80 md:block">
         <div className="container-x flex h-10 items-center justify-between">
+
           <div className="flex items-center gap-6">
+
             <span className="flex items-center gap-2">
-              <Clock size={14} className="text-gold-400" /> {SITE.hours}
+              <Clock size={14} className="text-gold-400" />
+              {SITE.hours}
             </span>
+
             <span>{SITE.address}</span>
+
           </div>
+
           <a
             href={`tel:${SITE.emergency}`}
             className="flex items-center gap-2 font-semibold text-gold-300 hover:text-gold-400"
           >
-            <Phone size={14} /> Emergency: {SITE.emergency}
+            <Phone size={14} />
+            Emergency: {SITE.emergency}
           </a>
+
         </div>
       </div>
 
-      {/* Main bar */}
+      {/* Main Navbar */}
       <div
         className={`transition-all duration-300 ${
           scrolled
@@ -63,11 +88,15 @@ const Navbar = () => {
             : 'bg-ivory'
         }`}
       >
+
         <div className="container-x flex h-20 items-center justify-between">
+
+          {/* Logo */}
           <Logo />
 
-          {/* Navigation Links */}
+          {/* Desktop Navigation */}
           <nav className="hidden items-center gap-8 lg:flex">
+
             {NAV_LINKS.map((l) => (
               <Link
                 key={l.href}
@@ -75,20 +104,24 @@ const Navbar = () => {
                 className="group relative text-sm font-medium text-navy-800 transition hover:text-brand-700"
               >
                 {l.label}
+
                 <span className="absolute -bottom-1.5 left-0 h-px w-0 bg-gold-500 transition-all duration-300 group-hover:w-full" />
+
               </Link>
             ))}
+
           </nav>
 
-          {/* Desktop Right Actions */}
+          {/* Desktop Actions */}
           <div className="hidden items-center gap-4 lg:flex">
+
             <Link
               to="/patient-signup"
               className="text-sm font-semibold text-navy-800 hover:text-brand-700"
             >
               Sign up
             </Link>
-            
+
             <Link
               to="/patient-login"
               className="text-sm font-semibold text-navy-800 hover:text-brand-700"
@@ -103,9 +136,10 @@ const Navbar = () => {
             >
               Book Appointment
             </button>
+
           </div>
 
-          {/* Mobile Menu Toggle Button */}
+          {/* Mobile Menu Toggle */}
           <button
             type="button"
             onClick={() => setOpen(!open)}
@@ -114,12 +148,16 @@ const Navbar = () => {
           >
             {open ? <X size={20} /> : <Menu size={20} />}
           </button>
+
         </div>
 
-        {/* Mobile menu */}
+        {/* Mobile Menu */}
         {open && (
           <div className="border-t border-navy-900/10 bg-ivory lg:hidden">
+
             <div className="container-x flex flex-col gap-1 py-4">
+
+              {/* Navigation Links */}
               {NAV_LINKS.map((l) => (
                 <Link
                   key={l.href}
@@ -131,6 +169,7 @@ const Navbar = () => {
                 </Link>
               ))}
 
+              {/* Signup */}
               <Link
                 to="/patient-signup"
                 onClick={() => setOpen(false)}
@@ -139,6 +178,7 @@ const Navbar = () => {
                 Sign up
               </Link>
 
+              {/* Login */}
               <Link
                 to="/patient-login"
                 onClick={() => setOpen(false)}
@@ -147,6 +187,7 @@ const Navbar = () => {
                 Login
               </Link>
 
+              {/* Book Appointment */}
               <button
                 type="button"
                 onClick={handleBookAppointment}
@@ -154,10 +195,14 @@ const Navbar = () => {
               >
                 Book Appointment
               </button>
+
             </div>
+
           </div>
         )}
+
       </div>
+
     </header>
   )
 }

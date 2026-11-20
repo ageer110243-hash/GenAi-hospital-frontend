@@ -77,7 +77,7 @@ const DoctorSignUp = () => {
       )
 
       console.log(response.data)
-      navigate("/doctor-signup")
+      navigate("/doctor-login")
       
 
     } catch (error) {
