@@ -1,7 +1,10 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Mail, Lock, CalendarCheck, FileText, ShieldCheck } from 'lucide-react'
-import axios from 'axios'
+import api from '../../../api'
+import FormAlert from '../../../components/FormAlert'
+import { setRole } from '../../../utils/auth'
+import { getErrorMessage } from '../../../utils/format'
 import RoleSwitch from '../../../components/RoleSwitch'
 
 // Same look as the sign-up form
@@ -21,6 +24,11 @@ const perks = [
 
 const Patientlogin = () => {
   const navigate = useNavigate()
+  const location = useLocation()
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
+  // message sent from the sign-up page, e.g. "Account created. Please login."
+  const notice = location.state?.message || ''
   const [patient, setPatient] = useState({
     email: '',
     password: ''
@@ -33,26 +41,28 @@ const Patientlogin = () => {
     })
   }
 
-  const handleSubmit = async (e) => {
-      e.preventDefault()
-      try {
-        const response = await axios.post(
-          'http://localhost:8000/api/patient/login-patient',
-          patient,
-          { withCredentials: true }
-        )
-        localStorage.setItem('role','patient')
-        navigate("/patient-dashboard")
+    const handleSubmit = async (e) => {
+    e.preventDefault()
+    setError('')
 
-      } catch (error) {
-        console.log(error.response?.data || error.message)
-      }
+    if (!patient.email || !patient.password) return setError('Please enter your email and password.')
+
+    try {
+      setLoading(true)
+      await api.post('/api/patient/login-patient', patient)
+      setRole('patient')
+      navigate(location.state?.redirect || '/patient-dashboard', { replace: true })
+    } catch (err) {
+      setError(getErrorMessage(err, 'Login failed. Please try again.'))
+    } finally {
+      setLoading(false)
     }
+  }
 
 
 
   return (
-     <section className="relative overflow-hidden py-16 lg:py-24">
+    <section className="relative overflow-hidden py-16 lg:py-24">
       {/* same soft blobs as Hero */}
       <div className="pointer-events-none absolute -left-40 top-0 h-[28rem] w-[28rem] rounded-full bg-brand-100 blur-3xl" />
       <div className="pointer-events-none absolute right-0 top-20 h-96 w-96 rounded-full bg-gold-300/30 blur-3xl" />
@@ -97,7 +107,7 @@ const Patientlogin = () => {
 
             <form onSubmit={handleSubmit} className="mt-7 grid gap-5 sm:grid-cols-2">
               {/* Email */}
-              <div  className='sm:col-span-2'> 
+              <div className='sm:col-span-2'>
                 <label htmlFor="email" className={labelClass}>Email</label>
                 <div className="relative">
                   <Mail size={18} className={iconClass} />
@@ -105,7 +115,7 @@ const Patientlogin = () => {
                 </div>
               </div>
 
-          
+
 
               {/* Password */}
               <div className="sm:col-span-2">
@@ -116,11 +126,15 @@ const Patientlogin = () => {
                 </div>
               </div>
 
+              <div className="text-right text-sm">
+                <Link to="/forgot-password/patient" className="font-semibold text-brand-700 hover:text-brand-800">Forgot password?</Link>
+              </div>
+
               {/* Submit */}
               <div className="sm:col-span-2">
-                <button type="submit" className="btn-primary w-full py-3.5">
-                  Login
-                </button>
+                <FormAlert type="success" text={notice} />
+                <FormAlert text={error} />
+                <button type="submit" disabled={loading} className="btn-primary w-full py-3.5 disabled:opacity-60">{loading ? 'Signing in...' : 'Login'}</button>
                 <p className="mt-5 text-center text-sm text-navy-800/60">
                   New patient?{' '}
                   <Link to="/patient-signup" className="font-semibold text-brand-700 hover:text-brand-800">

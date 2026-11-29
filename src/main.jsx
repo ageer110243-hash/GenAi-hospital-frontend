@@ -4,12 +4,15 @@ import { BrowserRouter } from 'react-router-dom'
 import './index.css'
 import App from './App.jsx'
 import ScrollToHash from './components/ScrollToHash.jsx'
+import { ToastProvider } from './components/Toast.jsx'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter>
-      <ScrollToHash />
-      <App />
+      <ToastProvider>
+        <ScrollToHash />
+        <App />
+      </ToastProvider>
     </BrowserRouter>
   </StrictMode>,
 )

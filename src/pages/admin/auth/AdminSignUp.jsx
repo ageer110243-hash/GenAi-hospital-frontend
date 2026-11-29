@@ -1,6 +1,8 @@
-import { Link, Navigate, useNavigate } from 'react-router-dom'
-import { User, Mail, Lock, ShieldCheck, Users, BarChart3 } from 'lucide-react'
-import axios from 'axios'
+import { Link, useNavigate } from 'react-router-dom'
+import { User, Mail, Lock, KeyRound, ShieldCheck, Users, BarChart3 } from 'lucide-react'
+import api from '../../../api'
+import FormAlert from '../../../components/FormAlert'
+import { getErrorMessage } from '../../../utils/format'
 import { useState } from 'react'
 
 // Same look as the doctor / patient forms
@@ -20,10 +22,13 @@ const perks = [
 const AdminSignUp = () => {
 
     const navigate = useNavigate()
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
   const [admin, setAdmin] = useState({
     name: "",
     email: "",
     password: "",
+    secretKey: "",
   })
 
   // every input / select change
@@ -35,20 +40,23 @@ const AdminSignUp = () => {
   }
 
   // form submit -> API
-  const handleSubmit = async (e) => {
+    const handleSubmit = async (e) => {
     e.preventDefault()
+    setError('')
+
+    if (!admin.name || !admin.email || !admin.password || !admin.secretKey) {
+      return setError('Please fill in every field.')
+    }
+    if (admin.password.length < 8) return setError('Password must be at least 8 characters.')
+
     try {
-      const response = await axios.post(
-        'http://localhost:8000/api/admin/register',
-        admin,
-        { withCredentials: true }
-      )
-      console.log(response)
-
-      navigate("/admin-login")
-
-    } catch (error) {
-      console.log(error.response?.data || error.message)
+      setLoading(true)
+      const { data } = await api.post('/api/admin/register', admin)
+      navigate('/admin-login', { state: { message: data.message } })
+    } catch (err) {
+      setError(getErrorMessage(err, 'Could not create the account.'))
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -116,9 +124,18 @@ const AdminSignUp = () => {
                   <input id="password" type="password" name="password" value={admin.password} onChange={handleChange} placeholder="Create a strong password" className={fieldClass} />
                 </div>
               </div>
+              <div>
+                <label htmlFor="secretKey" className={labelClass}>Admin secret key</label>
+                <div className="relative">
+                  <KeyRound size={18} className={iconClass} />
+                  <input id="secretKey" type="password" name="secretKey" value={admin.secretKey} onChange={handleChange} placeholder="Given by the hospital owner" className={fieldClass} />
+                </div>
+                <p className="mt-1.5 text-xs text-navy-800/55">Only people who know this key can create an admin account.</p>
+              </div>
 
-              <button type="submit" className="btn-primary w-full py-3.5">
-                Create Account
+              <FormAlert text={error} />
+              <button type="submit" disabled={loading} className="btn-primary w-full py-3.5 disabled:opacity-60">
+                {loading ? 'Creating account...' : 'Create Account'}
               </button>
 
               <p className="text-center text-sm text-navy-800/60">

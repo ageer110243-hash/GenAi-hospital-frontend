@@ -5,7 +5,9 @@ import {
   User, Mail, Phone, Lock, Stethoscope, Calendar, Droplet, Users,
   ShieldCheck, CalendarCheck, FileText,
 } from 'lucide-react'
-import axios from 'axios'
+import api from '../../../api'
+import FormAlert from '../../../components/FormAlert'
+import { getErrorMessage } from '../../../utils/format'
 
 const fieldClass =
   'w-full rounded-xl border border-navy-900/10 bg-ivory py-3 pl-11 pr-4 text-sm text-navy-900 placeholder:text-navy-800/40 transition focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200'
@@ -24,6 +26,8 @@ const perks = [
 
 const PatientSignUp = () => {
   const navigate = useNavigate()
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
 
   const [patient, setPatient] = useState({
     name: '',
@@ -43,19 +47,22 @@ const PatientSignUp = () => {
     })
   }
 
-  const handleSubmit = async (e) => {
+    const handleSubmit = async (e) => {
     e.preventDefault()
+    setError('')
+
+    if (Object.values(patient).some((v) => String(v).trim() === '')) return setError('Please fill in every field.')
+    if (patient.password.length < 8) return setError('Password must be at least 8 characters.')
 
     try {
-      const response = await axios.post(
-        'http://localhost:8000/api/patient/register-patient',
-        patient,
-        { withCredentials: true }
-      )
-
-      console.log(response)
-    } catch (error) {
-      console.log(error.response?.data || error.message)
+      setLoading(true)
+      const { data } = await api.post('/api/patient/register-patient', patient)
+      // before this fix nothing happened after sign up
+      navigate('/patient-login', { state: { message: data.message } })
+    } catch (err) {
+      setError(getErrorMessage(err, 'Could not create the account.'))
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -262,8 +269,9 @@ const PatientSignUp = () => {
 
               {/* Create Account Button */}
               <div className="sm:col-span-2">
-                <button type="submit" className="btn-primary w-full py-3.5">
-                  Create Account
+                <div className="mb-4"><FormAlert text={error} /></div>
+                <button type="submit" disabled={loading} className="btn-primary w-full py-3.5 disabled:opacity-60">
+                  {loading ? 'Creating account...' : 'Create Account'}
                 </button>
 
                 <p className="mt-5 text-center text-sm text-navy-800/60">

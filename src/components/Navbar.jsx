@@ -1,9 +1,10 @@
 
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Clock, Menu, Phone, X } from 'lucide-react'
+import { Clock, LayoutDashboard, Menu, Phone, X } from 'lucide-react'
 import Logo from './Logo'
 import { NAV_LINKS, SITE } from '../data/site'
+import { DASHBOARD_PATH, getRole } from '../utils/auth'
 
 const Navbar = () => {
   const [open, setOpen] = useState(false)
@@ -11,13 +12,8 @@ const Navbar = () => {
 
   const navigate = useNavigate()
 
-  // Check Patient Authentication
-  const checkIsAuthenticated = () => {
-    const token = localStorage.getItem('token')
-    const role = localStorage.getItem('role')
-
-    return Boolean(token && role === 'patient')
-  }
+  // who is logged in right now: 'patient' | 'doctor' | 'admin' | null
+  const role = getRole()
 
   // Navbar Scroll Effect
   useEffect(() => {
@@ -38,7 +34,7 @@ const Navbar = () => {
   const handleBookAppointment = () => {
     setOpen(false)
 
-    if (checkIsAuthenticated()) {
+    if (role === 'patient') {
       // Patient already logged in
       navigate('/patient-dashboard/book-appointment')
     } else {
@@ -115,19 +111,32 @@ const Navbar = () => {
           {/* Desktop Actions */}
           <div className="hidden items-center gap-4 lg:flex">
 
-            <Link
-              to="/patient-signup"
-              className="text-sm font-semibold text-navy-800 hover:text-brand-700"
-            >
-              Sign up
-            </Link>
+            {role ? (
+              // logged in: go back to your own dashboard
+              <Link
+                to={DASHBOARD_PATH[role]}
+                className="inline-flex items-center gap-2 text-sm font-semibold text-navy-800 hover:text-brand-700"
+              >
+                <LayoutDashboard size={16} />
+                My dashboard
+              </Link>
+            ) : (
+              <>
+                <Link
+                  to="/patient-signup"
+                  className="text-sm font-semibold text-navy-800 hover:text-brand-700"
+                >
+                  Sign up
+                </Link>
 
-            <Link
-              to="/patient-login"
-              className="text-sm font-semibold text-navy-800 hover:text-brand-700"
-            >
-              Login
-            </Link>
+                <Link
+                  to="/patient-login"
+                  className="text-sm font-semibold text-navy-800 hover:text-brand-700"
+                >
+                  Login
+                </Link>
+              </>
+            )}
 
             <button
               type="button"
@@ -169,23 +178,33 @@ const Navbar = () => {
                 </Link>
               ))}
 
-              {/* Signup */}
-              <Link
-                to="/patient-signup"
-                onClick={() => setOpen(false)}
-                className="rounded-lg px-3 py-3 text-sm font-semibold text-navy-800 hover:bg-brand-50 hover:text-brand-700"
-              >
-                Sign up
-              </Link>
+              {role ? (
+                <Link
+                  to={DASHBOARD_PATH[role]}
+                  onClick={() => setOpen(false)}
+                  className="rounded-lg px-3 py-3 text-sm font-semibold text-navy-800 hover:bg-brand-50 hover:text-brand-700"
+                >
+                  My dashboard
+                </Link>
+              ) : (
+                <>
+                  <Link
+                    to="/patient-signup"
+                    onClick={() => setOpen(false)}
+                    className="rounded-lg px-3 py-3 text-sm font-semibold text-navy-800 hover:bg-brand-50 hover:text-brand-700"
+                  >
+                    Sign up
+                  </Link>
 
-              {/* Login */}
-              <Link
-                to="/patient-login"
-                onClick={() => setOpen(false)}
-                className="rounded-lg px-3 py-3 text-sm font-semibold text-navy-800 hover:bg-brand-50 hover:text-brand-700"
-              >
-                Login
-              </Link>
+                  <Link
+                    to="/patient-login"
+                    onClick={() => setOpen(false)}
+                    className="rounded-lg px-3 py-3 text-sm font-semibold text-navy-800 hover:bg-brand-50 hover:text-brand-700"
+                  >
+                    Login
+                  </Link>
+                </>
+              )}
 
               {/* Book Appointment */}
               <button

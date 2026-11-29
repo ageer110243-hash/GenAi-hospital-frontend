@@ -8,6 +8,9 @@ import About from './pages/About'
 import Doctors from './pages/Doctors'
 import Services from './pages/Services'
 import Contact from './pages/Contact'
+import ForgotPassword from './pages/ForgotPassword'
+import ResetPassword from './pages/ResetPassword'
+
 
 // Patient Auth
 import PatientSignUp from './pages/patient/auth/PatientSignUp'
@@ -22,7 +25,7 @@ import AdminSignUp from './pages/admin/auth/AdminSignUp'
 import AdminLogin from './pages/admin/auth/AdminLogin'
 
 // Protected Route
-import ProtectedRoute from './components/ProjectedRoute'
+import ProtectedRoute from './components/ProtectedRoute'
 
 // Admin Dashboard
 import AdminDashboard from './pages/admin/dashboard/AdminDashboard'
@@ -58,6 +61,9 @@ function App() {
         <Route path="/doctors" element={<Doctors />} />
         <Route path="/services" element={<Services />} />
         <Route path="/contact" element={<Contact />} />
+        <Route path="/forgot-password/:role" element={<ForgotPassword />} />
+        <Route path="/reset-password/:role/:token" element={<ResetPassword />} />
+ 
 
         {/* Patient Auth */}
         <Route path="/patient-signup" element={<PatientSignUp />} />

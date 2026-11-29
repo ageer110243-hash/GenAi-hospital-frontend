@@ -1,8 +1,11 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Mail, Lock, CalendarCheck, ClipboardList, ShieldCheck } from 'lucide-react'
 import RoleSwitch from '../../../components/RoleSwitch'
-import axios from 'axios'
+import api from '../../../api'
+import FormAlert from '../../../components/FormAlert'
+import { setRole } from '../../../utils/auth'
+import { getErrorMessage } from '../../../utils/format'
 
 // Same look as the other forms (these must be defined in this file)
 const fieldClass =
@@ -20,6 +23,11 @@ const perks = [
 
 const DoctorLogin = () => {
   const navigate = useNavigate()
+  const location = useLocation()
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
+  // message sent from the sign-up page, e.g. "Account created. Please login."
+  const notice = location.state?.message || ''
   const [doctor, setDoctor] = useState({
     email: '',
     password: '',
@@ -33,18 +41,21 @@ const DoctorLogin = () => {
   }
 
   // form submit -> API
-  const handleSubmit = async (e) => {
+    const handleSubmit = async (e) => {
     e.preventDefault()
+    setError('')
+
+    if (!doctor.email || !doctor.password) return setError('Please enter your email and password.')
+
     try {
-      const response = await axios.post(
-        'http://localhost:8000/api/doctor/login-doctor',
-        doctor,
-        { withCredentials: true }
-      )
-      localStorage.setItem('role', 'doctor')
-      navigate("/doctor-dashboard")
-    } catch (error) {
-      console.log(error.response?.data || error.message)
+      setLoading(true)
+      await api.post('/api/doctor/login-doctor', doctor)
+      setRole('doctor')
+      navigate(location.state?.redirect || '/doctor-dashboard', { replace: true })
+    } catch (err) {
+      setError(getErrorMessage(err, 'Login failed. Please try again.'))
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -86,50 +97,55 @@ const DoctorLogin = () => {
 
           <div className="relative rounded-3xl border border-navy-900/5 bg-white p-6 shadow-2xl shadow-navy-900/10 sm:p-9">
 
-            <div className="relative rounded-3xl border border-navy-900/5 bg-white p-6 shadow-2xl shadow-navy-900/10 sm:p-9"/>
-              {/* choose who is logging in: patient / doctor / admin */}
-              <RoleSwitch current="doctor" />
+            <div className="relative rounded-3xl border border-navy-900/5 bg-white p-6 shadow-2xl shadow-navy-900/10 sm:p-9" />
+            {/* choose who is logging in: patient / doctor / admin */}
+            <RoleSwitch current="doctor" />
 
 
-              <h2 className="text-3xl font-semibold text-navy-900">
-                Sign in to your <span className="italic text-brand-600">account</span>
-              </h2>
-              <p className="mt-1 text-sm text-navy-800/60">Enter your email and password to continue.</p>
+            <h2 className="text-3xl font-semibold text-navy-900">
+              Sign in to your <span className="italic text-brand-600">account</span>
+            </h2>
+            <p className="mt-1 text-sm text-navy-800/60">Enter your email and password to continue.</p>
 
-              <form className="mt-7 space-y-5" onSubmit={handleSubmit}>
-                {/* Email */}
-                <div>
-                  <label htmlFor="email" className={labelClass}>Email</label>
-                  <div className="relative">
-                    <Mail size={18} className={iconClass} />
-                    <input id="email" type="email" name="email" value={doctor.email} onChange={handleChange} placeholder="doctor@example.com" className={fieldClass} />
-                  </div>
+            <form className="mt-7 space-y-5" onSubmit={handleSubmit}>
+              {/* Email */}
+              <div>
+                <label htmlFor="email" className={labelClass}>Email</label>
+                <div className="relative">
+                  <Mail size={18} className={iconClass} />
+                  <input id="email" type="email" name="email" value={doctor.email} onChange={handleChange} placeholder="doctor@example.com" className={fieldClass} />
                 </div>
+              </div>
 
-                {/* Password */}
-                <div>
-                  <label htmlFor="password" className={labelClass}>Password</label>
-                  <div className="relative">
-                    <Lock size={18} className={iconClass} />
-                    <input id="password" type="password" name="password" value={doctor.password} onChange={handleChange} placeholder="Enter your password" className={fieldClass} />
-                  </div>
+              {/* Password */}
+              <div>
+                <label htmlFor="password" className={labelClass}>Password</label>
+                <div className="relative">
+                  <Lock size={18} className={iconClass} />
+                  <input id="password" type="password" name="password" value={doctor.password} onChange={handleChange} placeholder="Enter your password" className={fieldClass} />
                 </div>
+              </div>
 
-                {/* Submit */}
-                <button type="submit" className="btn-primary w-full py-3.5">
-                  Sign In
-                </button>
+              <div className="text-right text-sm">
+                <Link to="/forgot-password/doctor" className="font-semibold text-brand-700 hover:text-brand-800">Forgot password?</Link>
+              </div>
 
-                <p className="text-center text-sm text-navy-800/60">
-                  New doctor?{' '}
-                  <Link to="/doctor-signup" className="font-semibold text-brand-700 hover:text-brand-800">
-                    Create an account
-                  </Link>
-                </p>
-              </form>
-            </div>
+
+              {/* Submit */}
+              <FormAlert type="success" text={notice} />
+              <FormAlert text={error} />
+              <button type="submit" disabled={loading} className="btn-primary w-full py-3.5 disabled:opacity-60">{loading ? 'Signing in...' : 'Sign In'}</button>
+
+              <p className="text-center text-sm text-navy-800/60">
+                New doctor?{' '}
+                <Link to="/doctor-signup" className="font-semibold text-brand-700 hover:text-brand-800">
+                  Create an account
+                </Link>
+              </p>
+            </form>
           </div>
         </div>
+      </div>
     </section>
   )
 }

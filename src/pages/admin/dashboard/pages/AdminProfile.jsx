@@ -1,48 +1,39 @@
-import { useEffect, useState } from 'react'
-import axios from 'axios'
-import ProfilePage from '../components/ProfilePage'
+import { useEffect, useState } from "react"
+import api from "../../../../api"
+import ProfilePage from "../../../../components/dashboard/ProfilePage"
+import { useToast } from "../../../../components/Toast"
+import { getErrorMessage } from "../../../../utils/format"
 
-// form fields shown on the profile page
-// (password is NOT here: change it through the /update-password route instead)
 const fields = [
-  { name: 'name', label: 'Full name', placeholder: 'Admin name', full: true },
-  { name: 'email', label: 'Email', type: 'email', placeholder: 'admin@example.com', full: true },
+  { name: "name", label: "Full name", placeholder: "Admin name", full: true },
+  { name: "email", label: "Email", type: "email", placeholder: "admin@example.com", full: true },
 ]
 
 const AdminProfile = () => {
-  const [admin, setAdmin] = useState(null) // whole admin object from the API
-  const [status, setStatus] = useState(null) // { type: 'success' | 'error', text }
+  const toast = useToast()
+  const [admin, setAdmin] = useState(null)
 
   useEffect(() => {
     const getAdminProfile = async () => {
       try {
-        const { data } = await axios.get('http://localhost:8000/api/admin/profile', {
-          withCredentials: true,
-        })
+        const { data } = await api.get("/api/admin/profile")
         setAdmin(data.admin)
       } catch (error) {
         console.log(error.response?.data || error.message)
       }
     }
-
     getAdminProfile()
   }, [])
 
-  // "Save changes" button -> formData = { name, email }
   // return true when it worked, false when it failed
   const handleSave = async (formData) => {
     try {
-      const { data } = await axios.put(
-        `http://localhost:8000/api/admin/update/${admin._id}`,
-        formData,
-        { withCredentials: true }
-      )
+      const { data } = await api.put(`/api/admin/update/${admin._id}`, formData)
       setAdmin(data.admin)
-      setStatus({ type: 'success', text: 'Profile updated successfully' })
+      toast.success("Profile updated successfully.")
       return true
     } catch (error) {
-      console.log(error.response?.data || error.message)
-      setStatus({ type: 'error', text: error.response?.data?.message || 'Could not update profile' })
+      toast.error(getErrorMessage(error, "Could not update the profile."))
       return false
     }
   }
@@ -52,13 +43,12 @@ const AdminProfile = () => {
   return (
     <ProfilePage
       name={admin.name}
-      role="admin"
+      role="Administrator"
       email={admin.email}
       fields={fields}
       values={admin}
       onSubmit={handleSave}
-      status={status}
-      onEditStart={() => setStatus(null)}
+      passwordUrl="/api/admin/update-password"
     />
   )
 }

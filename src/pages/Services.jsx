@@ -1,8 +1,12 @@
-import React from 'react'
+import ServiceHero from '../components/service/ServiceHero'
+import ServiceList from '../components/service/ServiceList'
 
 const Services = () => {
   return (
-    <div>Services</div>
+  <>
+    <ServiceHero/>
+    <ServiceList/>
+    </>
   )
 }
 

@@ -1,8 +1,12 @@
-import React from 'react'
+import AboutHero from '../components/about/AboutHero'
+import AboutContent from '../components/about/AboutContent'
 
 const About = () => {
   return (
-    <div>About</div>
+    <>
+    <AboutHero/>
+    <AboutContent/>
+    </>
   )
 }
 

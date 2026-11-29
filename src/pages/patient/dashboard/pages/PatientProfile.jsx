@@ -1,52 +1,44 @@
-import { useEffect, useState } from 'react'
-import axios from 'axios'
-import ProfilePage from '../components/ProfilePage'
+import { useEffect, useState } from "react"
+import api from "../../../../api"
+import ProfilePage from "../../../../components/dashboard/ProfilePage"
+import { useToast } from "../../../../components/Toast"
+import { getErrorMessage } from "../../../../utils/format"
 
-// form fields shown on the profile page (password is changed via /update-password)
 const fields = [
-  { name: 'name', label: 'Full name', placeholder: 'John Doe', full: true },
-  { name: 'email', label: 'Email', type: 'email', placeholder: 'you@example.com' },
-  { name: 'phone', label: 'Phone', type: 'tel', placeholder: '03001234567' },
-  { name: 'gender', label: 'Gender', options: ['Male', 'Female', 'Other'] },
-  { name: 'age', label: 'Age', type: 'number', placeholder: '25' },
-  { name: 'bloodGroup', label: 'Blood group', options: ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] },
-  { name: 'disease', label: 'Disease / Condition', placeholder: 'e.g. Diabetes' },
+  { name: "name", label: "Full name", placeholder: "John Doe", full: true },
+  { name: "email", label: "Email", type: "email", placeholder: "you@example.com" },
+  { name: "phone", label: "Phone", type: "tel", placeholder: "03001234567" },
+  { name: "gender", label: "Gender", options: ["Male", "Female", "Other"] },
+  { name: "age", label: "Age", type: "number", placeholder: "25" },
+  { name: "bloodGroup", label: "Blood group", options: ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"] },
+  { name: "disease", label: "Disease / condition", placeholder: "e.g. Diabetes", full: true },
 ]
 
 const PatientProfile = () => {
-  const [patient, setPatient] = useState(null) // whole patient object from the API
-  const [status, setStatus] = useState(null) // { type: 'success' | 'error', text }
+  const toast = useToast()
+  const [patient, setPatient] = useState(null)
 
   useEffect(() => {
     const getPatientProfile = async () => {
       try {
-        const { data } = await axios.get('http://localhost:8000/api/patient/profile', {
-          withCredentials: true,
-        })
+        const { data } = await api.get("/api/patient/profile")
         setPatient(data.patient)
       } catch (error) {
         console.log(error.response?.data || error.message)
       }
     }
-
     getPatientProfile()
   }, [])
 
-  // "Save changes" button -> formData = { name, email, phone, gender, age, bloodGroup, disease }
   // return true when it worked, false when it failed
   const handleSave = async (formData) => {
     try {
-      const { data } = await axios.put(
-        `http://localhost:8000/api/patient/patient-update/${patient._id}`,
-        formData,
-        { withCredentials: true }
-      )
+      const { data } = await api.put(`/api/patient/patient-update/${patient._id}`, formData)
       setPatient(data.patient)
-      setStatus({ type: 'success', text: 'Profile updated successfully' })
+      toast.success("Profile updated successfully.")
       return true
     } catch (error) {
-      console.log(error.response?.data || error.message)
-      setStatus({ type: 'error', text: error.response?.data?.message || 'Could not update profile' })
+      toast.error(getErrorMessage(error, "Could not update the profile."))
       return false
     }
   }
@@ -61,8 +53,7 @@ const PatientProfile = () => {
       fields={fields}
       values={patient}
       onSubmit={handleSave}
-      status={status}
-      onEditStart={() => setStatus(null)}
+      passwordUrl="/api/patient/update-password"
     />
   )
 }

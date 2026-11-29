@@ -1,105 +1,32 @@
+import { useEffect, useState } from "react"
+import { Eye, XCircle } from "lucide-react"
+import api from "../../../../api"
+import PageHeader from "../../../../components/dashboard/PageHeader"
+import DataTable from "../../../../components/dashboard/DataTable"
+import StatusBadge from "../../../../components/dashboard/StatusBadge"
+import UserCell from "../../../../components/dashboard/UserCell"
+import Modal, { ConfirmModal, DetailRow } from "../../../../components/dashboard/Modal"
+import { useToast } from "../../../../components/Toast"
+import { formatDate, getErrorMessage } from "../../../../utils/format"
 
-import { useState, useEffect } from 'react'
-import { XCircle } from 'lucide-react'
-import axios from 'axios'
-import PageHeader from '../components/PageHeader'
-import DataTable from '../components/DataTable'
-import StatusBadge from '../components/StatusBadge'
-import UserCell from '../components/UserCell'
-
-// Date format
-const formatDate = (date) => {
-  if (!date) return '—'
-
-  const d = new Date(date)
-
-  if (isNaN(d)) return date
-
-  return d.toLocaleDateString('en-GB', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric'
-  })
-}
-
-// Capitalize status
-const capitalize = (s = '') =>
-  s.charAt(0).toUpperCase() + s.slice(1).toLowerCase()
-
-// Normalize backend data
-const normalize = (a) => ({
-  _id: a._id,
-  doctor: a.doctor?.name ||
-    (typeof a.doctor === 'string' ? a.doctor : 'Unknown doctor'),
-
-  department: a.department ||
-    a.doctor?.department ||
-    a.doctor?.specialization || '',
-
-  date: formatDate(a.appointmentDate || a.date),
-  time: a.time || '',
-  status: capitalize(a.status || 'Pending'),
-})
+const iconBtn = "grid h-9 w-9 place-items-center rounded-lg transition"
 
 const PreviousAppointments = () => {
-
+  const toast = useToast()
   const [appointments, setAppointments] = useState([])
   const [loading, setLoading] = useState(true)
+  const [view, setView] = useState(null)
+  const [cancelTarget, setCancelTarget] = useState(null)
+  const [saving, setSaving] = useState(false)
 
-  // Fetch appointments
   const fetchAppointments = async () => {
     try {
-      const res = await axios.get(
-        'http://localhost:8000/api/appointment/patient',
-        {
-          withCredentials: true,
-        }
-      )
-
-      setAppointments(
-        (res.data.appointments || []).map(normalize)
-      )
-
+      const res = await api.get("/api/appointment/patient")
+      setAppointments(res.data.appointments || [])
     } catch (error) {
-      console.log('Unable to fetch appointments')
+      console.log(error.response?.data || error.message)
     } finally {
       setLoading(false)
-    }
-  }
-
-  // Cancel appointment
-  const cancelAppointment = async (id) => {
-
-    const confirmCancel = window.confirm(
-      'Are you sure you want to cancel this appointment?'
-    )
-
-    if (!confirmCancel) return
-
-    try {
-
-      await axios.put(
-        `http://localhost:8000/api/appointment/cancle/${id}`,
-        {},
-        {
-          withCredentials: true
-        }
-      )
-
-      // Update appointment status
-      setAppointments((prev) =>
-        prev.map((appointment) =>
-          appointment._id === id
-            ? { ...appointment, status: 'Cancelled' }
-            : appointment
-        )
-      )
-
-      alert('Appointment cancelled successfully')
-
-    } catch (error) {
-      console.log('Unable to cancel appointment')
-      alert('Unable to cancel appointment')
     }
   }
 
@@ -107,69 +34,68 @@ const PreviousAppointments = () => {
     fetchAppointments()
   }, [])
 
-  // Table columns
+  const cancelAppointment = async () => {
+    try {
+      setSaving(true)
+      await api.put(`/api/appointment/cancel/${cancelTarget._id}`)
+      toast.success("Appointment cancelled.")
+      setCancelTarget(null)
+      fetchAppointments()
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Unable to cancel the appointment."))
+    } finally {
+      setSaving(false)
+    }
+  }
+
   const columns = [
+    { key: "doctor", label: "Doctor", render: (r) => <UserCell name={r.doctor?.name || "Doctor"} sub={r.department || r.doctor?.specialization} /> },
+    { key: "date", label: "Date", render: (r) => <div><p>{formatDate(r.appointmentDate)}</p><p className="text-xs text-navy-800/60">{r.time || "—"}</p></div> },
+    { key: "reason", label: "Reason", render: (r) => <span className="line-clamp-1 max-w-[14rem]">{r.reason}</span> },
+    { key: "status", label: "Status", render: (r) => <StatusBadge status={r.status} /> },
     {
-      key: 'doctor',
-      label: 'Doctor',
+      key: "actions",
+      label: "Actions",
       render: (r) => (
-        <UserCell name={r.doctor} sub={r.department} />
-      ),
-    },
-
-    {
-      key: 'date',
-      label: 'Date',
-      render: (r) => (
-        <div>
-          <p>{r.date}</p>
-          <p className="text-xs text-navy-800/60">{r.time}</p>
+        <div className="flex items-center gap-1">
+          <button onClick={() => setView(r)} className={`${iconBtn} text-brand-700 hover:bg-brand-50`} aria-label="View details" title="View details"><Eye size={16} /></button>
+          {["Pending", "Approved"].includes(r.status) && (
+            <button onClick={() => setCancelTarget(r)} className={`${iconBtn} text-red-600 hover:bg-red-50`} aria-label="Cancel appointment" title="Cancel appointment"><XCircle size={16} /></button>
+          )}
         </div>
-      ),
-    },
-
-    {
-      key: 'status',
-      label: 'Status',
-      render: (r) => (
-        <StatusBadge status={r.status} />
-      ),
-    },
-
-    {
-      key: 'actions',
-      label: 'Action',
-      render: (r) => (
-        <button
-          onClick={() => cancelAppointment(r._id)}
-          disabled={
-            ['Cancelled', 'Rejected', 'Complete'].includes(r.status)
-          }
-          className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-bold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          <XCircle size={14} />
-          Cancel
-        </button>
       ),
     },
   ]
 
   return (
     <>
-      <PageHeader
-        title="Previous appointments"
-        subtitle="Your complete visit history."
-      />
+      <PageHeader title="My appointments" subtitle="Your complete visit history." />
+      <DataTable columns={columns} rows={appointments} searchPlaceholder="Search by doctor, status..." loading={loading} emptyText="You have not booked any appointment yet." />
 
-      {loading ? (
-        <p className="text-sm text-navy-800/60">
-          Loading appointments...
-        </p>
-      ) : (
-        <DataTable
-          columns={columns}
-          rows={appointments}
-          searchPlaceholder="Search by doctor..."
+      {view && (
+        <Modal title="Appointment details" onClose={() => setView(null)}>
+          <dl>
+            <DetailRow label="Doctor" value={view.doctor?.name} />
+            <DetailRow label="Department" value={view.department || view.doctor?.specialization} />
+            <DetailRow label="Date" value={formatDate(view.appointmentDate)} />
+            <DetailRow label="Time" value={view.time} />
+            <DetailRow label="Status" value={<StatusBadge status={view.status} />} />
+            <DetailRow label="Your reason" value={view.reason} />
+            {view.rejectionReason && <DetailRow label="Rejection reason" value={view.rejectionReason} />}
+            {view.notes && <DetailRow label="Doctor notes" value={view.notes} />}
+          </dl>
+        </Modal>
+      )}
+
+      {cancelTarget && (
+        <ConfirmModal
+          title="Cancel appointment"
+          text={`Cancel your appointment with ${cancelTarget.doctor?.name || "the doctor"} on ${formatDate(cancelTarget.appointmentDate)} at ${cancelTarget.time}?`}
+          confirmLabel="Cancel appointment"
+          danger
+          loading={saving}
+          onConfirm={cancelAppointment}
+          onClose={() => setCancelTarget(null)}
         />
       )}
     </>

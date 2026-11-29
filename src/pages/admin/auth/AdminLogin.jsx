@@ -1,7 +1,10 @@
 import { Mail, Lock, ShieldCheck, Users, BarChart3 } from 'lucide-react'
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import axios from 'axios'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import api from '../../../api'
+import FormAlert from '../../../components/FormAlert'
+import { setRole } from '../../../utils/auth'
+import { getErrorMessage } from '../../../utils/format'
 import RoleSwitch from '../../../components/RoleSwitch'
 
 // Same look as the doctor / patient forms
@@ -26,6 +29,11 @@ const AdminLogin = () => {
 
   
    const navigate = useNavigate()
+  const location = useLocation()
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
+  // message sent from the sign-up page, e.g. "Account created. Please login."
+  const notice = location.state?.message || ''
   const [admin, setAdmin] = useState({
     email: "",
     password: "",
@@ -40,19 +48,21 @@ const AdminLogin = () => {
   }
 
   // form submit -> API
-  const handleSubmit = async (e) => {
+    const handleSubmit = async (e) => {
     e.preventDefault()
-    try {
-      const response = await axios.post(
-        'http://localhost:8000/api/admin/login',
-        admin,
-        { withCredentials: true }
-      )
-      localStorage.setItem('role', 'admin')
-      navigate("/admin-dashboard")
+    setError('')
 
-    } catch (error) {
-      console.log(error.response?.data || error.message)
+    if (!admin.email || !admin.password) return setError('Please enter your email and password.')
+
+    try {
+      setLoading(true)
+      await api.post('/api/admin/login', admin)
+      setRole('admin')
+      navigate(location.state?.redirect || '/admin-dashboard', { replace: true })
+    } catch (err) {
+      setError(getErrorMessage(err, 'Login failed. Please try again.'))
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -116,12 +126,14 @@ const AdminLogin = () => {
               </div>
 
               <div className="text-right text-sm">
-                <a href="#" className="font-semibold text-brand-700 hover:text-brand-800">Forgot password?</a>
+                <Link to ="/forgot-password/admin"  className="font-semibold text-brand-700 hover:text-brand-800">Forgot password?</Link>
               </div>
 
-              <button type="submit" className="btn-primary w-full py-3.5">
-                Sign In
-              </button>
+              <FormAlert type="success" text={notice} />
+
+              <FormAlert text={error} />
+
+              <button type="submit" disabled={loading} className="btn-primary w-full py-3.5 disabled:opacity-60">{loading ? 'Signing in...' : 'Sign In'}</button>
 
               <p className="text-center text-sm text-navy-800/60">
                 New administrator?{' '}

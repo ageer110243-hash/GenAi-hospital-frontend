@@ -5,7 +5,9 @@ import {
   User, Mail, Lock, Phone, Stethoscope, BadgeCheck, Calendar, Briefcase, Users,
   CalendarCheck, ClipboardList, ShieldCheck,
 } from 'lucide-react'
-import axios from 'axios'
+import api from '../../../api'
+import FormAlert from '../../../components/FormAlert'
+import { getErrorMessage } from '../../../utils/format'
 
 // Same look as patient forms
 const fieldClass =
@@ -27,23 +29,25 @@ const perks = [
 // Specializations
 const specializations = [
   { value: 'General Physician', label: 'General Physician' },
-  { value: 'Dermatlogist', label: 'Dermatologist' },
-  { value: 'Cardialogist', label: 'Cardiologist' },
+  { value: 'Dermatologist', label: 'Dermatologist' },
+  { value: 'Cardiologist', label: 'Cardiologist' },
   { value: 'ENT', label: 'ENT' },
-  { value: 'Phychologist', label: 'Psychologist' },
+  { value: 'Psychologist', label: 'Psychologist' },
   { value: 'Dentist', label: 'Dentist' },
 ]
 
 // Gender
 const genders = [
   { value: 'Male', label: 'Male' },
-  { value: 'Femalle', label: 'Female' },
-  { value: 'Others', label: 'Other' },
+  { value: 'Female', label: 'Female' },
+  { value: 'Other', label: 'Other' },
 ]
 
 const DoctorSignUp = () => {
 
   const navigate = useNavigate()
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
 
   const [doctor, setDoctor] = useState({
     name: '',
@@ -66,22 +70,21 @@ const DoctorSignUp = () => {
   }
 
   // Form submit -> API
-  const handleSubmit = async (e) => {
+    const handleSubmit = async (e) => {
     e.preventDefault()
+    setError('')
+
+    if (Object.values(doctor).some((v) => v === '')) return setError('Please fill in every field.')
+    if (doctor.password.length < 8) return setError('Password must be at least 8 characters.')
 
     try {
-      const response = await axios.post(
-        'http://localhost:8000/api/doctor/register-doctor',
-        doctor,
-        { withCredentials: true }
-      )
-
-      console.log(response.data)
-      navigate("/doctor-login")
-      
-
-    } catch (error) {
-      console.log(error.response?.data || error.message)
+      setLoading(true)
+      const { data } = await api.post('/api/doctor/register-doctor', doctor)
+      navigate('/doctor-login', { state: { message: data.message } })
+    } catch (err) {
+      setError(getErrorMessage(err, 'Could not create the account.'))
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -366,11 +369,13 @@ const DoctorSignUp = () => {
               <div className="sm:col-span-2">
 
                 {/* Create Account */}
+                <div className="mb-4"><FormAlert text={error} /></div>
                 <button
                   type="submit"
-                  className="btn-primary w-full py-3.5"
+                  disabled={loading}
+                  className="btn-primary w-full py-3.5 disabled:opacity-60"
                 >
-                  Create Account
+                  {loading ? 'Creating account...' : 'Create Account'}
                 </button>
 
                 {/* Doctor Login */}

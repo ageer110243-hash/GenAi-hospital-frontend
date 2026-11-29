@@ -2,7 +2,8 @@
 import { useEffect, useState } from 'react'
 import { Star } from 'lucide-react'
 import SectionHeading from './SectionHeading'
-import axios from 'axios'
+import { Link } from 'react-router-dom'
+import api from '../../api'
 
 const Doctors = () => {
   const [doctors, setDoctors] = useState([])
@@ -12,11 +13,9 @@ const Doctors = () => {
   useEffect(() => {
     const fetchDoctors = async () => {
       try {
-        const { data } = await axios.get(
-          'http://localhost:8000/api/doctor/getAll-doctors'
-        )
+        const { data } = await api.get('/api/doctor/getall-doctors')
 
-        setDoctors(data.doctors || [])
+        setDoctors((data.doctors || []).slice(0, 8))
       } catch (err) {
         setError(
           err.response?.data?.message || 'Failed to load doctors'
@@ -88,15 +87,15 @@ const Doctors = () => {
                   </p>
 
                   <p className="text-xs text-navy-800/60">
-                    {d.experience} experience
+                    {d.experience} years experience
                   </p>
 
-                  <a
-                    href="/patient-login"
+                  <Link
+                    to={`/patient-dashboard/book-appointment?doctor=${d._id}`}
                     className="btn-outline mt-5 w-full py-2.5"
                   >
                     Book now
-                  </a>
+                  </Link>
                 </div>
               </article>
             ))}
